@@ -270,6 +270,41 @@ function failDrag(reason){
   errIdx=drag.idx;errT=55;calloutErr=true;
   callout=reason;calloutT=55;shake=7;sndError();
 }
+function laserFrame(fx,fy,fw,fh,r){
+  // A bright laser streak with a fading trail circles the given frame,
+  // like the light running around the logo in Chris's Tetris video.
+  ctx.save();
+  ctx.strokeStyle="rgba(0,229,255,0.35)";ctx.lineWidth=2;rr(fx,fy,fw,fh,r);ctx.stroke();
+  let straightW=fw-2*r,straightH=fh-2*r,arc=Math.PI*r/2;
+  let L=2*straightW+2*straightH+4*arc;
+  function pp(d){
+    d=((d%L)+L)%L;
+    if(d<straightW)return[fx+r+d,fy];
+    d-=straightW;
+    if(d<arc){let a=-Math.PI/2+d/r;return[fx+r+straightW+Math.cos(a)*r,fy+r+Math.sin(a)*r];}
+    d-=arc;
+    if(d<straightH)return[fx+fw,fy+r+d];
+    d-=straightH;
+    if(d<arc){let a=d/r;return[fx+r+straightW+Math.cos(a)*r,fy+r+straightH+Math.sin(a)*r];}
+    d-=arc;
+    if(d<straightW)return[fx+r+straightW-d,fy+fh];
+    d-=straightW;
+    if(d<arc){let a=Math.PI/2+d/r;return[fx+r+Math.cos(a)*r,fy+r+straightH+Math.sin(a)*r];}
+    d-=arc;
+    if(d<straightH)return[fx,fy+r+straightH-d];
+    d-=straightH;
+    let a=Math.PI+d/r;return[fx+r+Math.cos(a)*r,fy+r+Math.sin(a)*r];
+  }
+  let head=(Date.now()*0.22)%L;
+  for(let k=12;k>=0;k--){
+    let pt=pp(head-k*7);
+    ctx.globalAlpha=k===0?1:0.55*(1-k/13);
+    ctx.fillStyle=k===0?"#ffffff":"#37b6ff";
+    ctx.shadowColor="#37b6ff";ctx.shadowBlur=k===0?14:8;
+    ctx.beginPath();ctx.arc(pt[0],pt[1],k===0?3.4:2.6,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
 function menuBtn(r,label,focused,accent){
   ctx.save();
   ctx.fillStyle="rgba(10,16,28,0.85)";rr(r.x,r.y,r.w,r.h,14);ctx.fill();
@@ -293,54 +328,20 @@ function drawMenu(){
     ctx.shadowColor=COLORS[i%COLORS.length];ctx.shadowBlur=10;
     rr(-sz/2,-sz/2,sz,sz,3);ctx.fill();ctx.restore();
   }
-  if(logoImg.complete&&logoImg.naturalWidth>0)ctx.drawImage(logoImg,W/2-32,20,64,64);
+  if(logoImg.complete&&logoImg.naturalWidth>0)ctx.drawImage(logoImg,W/2-38,10,76,76);
   ctx.textAlign="center";
   let grad=ctx.createLinearGradient(0,96,0,146);
   grad.addColorStop(0,"#eaf7ff");grad.addColorStop(0.55,"#37b6ff");grad.addColorStop(1,"#1a6cff");
   ctx.fillStyle=grad;ctx.font="bold 52px Arial";ctx.shadowColor="#37b6ff";ctx.shadowBlur=18;
   ctx.fillText("CUBE QUAKE",W/2,146);ctx.shadowBlur=0;
   ctx.fillStyle="#cfe9ff";ctx.font="14px Arial";
-  ctx.fillText("By: 13_Chris  •  Athymia Studios",W/2,172);
-  // laser frame around the title: a bright streak circles the border,
-  // like the light running around the Tetris logo in Chris's video.
-  (function(){
-    let fx=54,fy=90,fw=492,fh=70,r=14;
-    ctx.save();
-    ctx.strokeStyle="rgba(0,229,255,0.35)";ctx.lineWidth=2;rr(fx,fy,fw,fh,r);ctx.stroke();
-    let straightW=fw-2*r,straightH=fh-2*r,arc=Math.PI*r/2;
-    let L=2*straightW+2*straightH+4*arc;
-    function pp(d){
-      d=((d%L)+L)%L;
-      if(d<straightW)return[fx+r+d,fy];
-      d-=straightW;
-      if(d<arc){let a=-Math.PI/2+d/r;return[fx+r+straightW+Math.cos(a)*r,fy+r+Math.sin(a)*r];}
-      d-=arc;
-      if(d<straightH)return[fx+fw,fy+r+d];
-      d-=straightH;
-      if(d<arc){let a=d/r;return[fx+r+straightW+Math.cos(a)*r,fy+r+straightH+Math.sin(a)*r];}
-      d-=arc;
-      if(d<straightW)return[fx+r+straightW-d,fy+fh];
-      d-=straightW;
-      if(d<arc){let a=Math.PI/2+d/r;return[fx+r+Math.cos(a)*r,fy+r+straightH+Math.sin(a)*r];}
-      d-=arc;
-      if(d<straightH)return[fx,fy+r+straightH-d];
-      d-=straightH;
-      let a=Math.PI+d/r;return[fx+r+Math.cos(a)*r,fy+r+Math.sin(a)*r];
-    }
-    let head=(Date.now()*0.22)%L;
-    for(let k=12;k>=0;k--){
-      let pt=pp(head-k*7);
-      ctx.globalAlpha=k===0?1:0.55*(1-k/13);
-      ctx.fillStyle=k===0?"#ffffff":"#37b6ff";
-      ctx.shadowColor="#37b6ff";ctx.shadowBlur=k===0?14:8;
-      ctx.beginPath();ctx.arc(pt[0],pt[1],k===0?3.4:2.6,0,Math.PI*2);ctx.fill();
-    }
-    ctx.restore();
-  })();
+  ctx.fillText("By: 13_Chris  •  Athymia Studios",W/2,188);
+  // the laser now circles the entire screen edge, at Chris's ask
+  laserFrame(8,8,W-16,H-16,18);
   ctx.fillStyle="#8a9bb5";ctx.font="bold 13px Arial";
-  ctx.fillText("BEST SCORE",W/2,222);
+  ctx.fillText("BEST SCORE",W/2,230);
   ctx.fillStyle="#fff";ctx.font="bold 34px Arial";ctx.shadowColor="#ffe93d";ctx.shadowBlur=10;
-  ctx.fillText(String(Math.max(best,score)),W/2,260);ctx.shadowBlur=0;
+  ctx.fillText(String(Math.max(best,score)),W/2,268);ctx.shadowBlur=0;
   menuBtn(BTN_PLAY,"PLAY",menuFocus===0,"#39ff6a");
   menuBtn(BTN_HOW,"HOW TO PLAY",menuFocus===1,"#00e5ff");
   menuBtn(BTN_SND,soundOn?"SOUND: ON":"SOUND: OFF",menuFocus===2,soundOn?"#ff2e9e":"#5f718c");
@@ -401,6 +402,7 @@ function drawSplash(){
     ctx.fillStyle="#39ff6a";ctx.font="bold 16px Arial";
     ctx.fillText("Tap to continue",W/2,H-14);ctx.globalAlpha=1;
   }
+  laserFrame(8,8,W-16,H-16,18);
 }
 function draw(){
   ctx.save();

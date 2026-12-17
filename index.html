@@ -245,9 +245,12 @@ function block(x,y,s,color,ghost,invalid){
   ctx.save();
   if(ghost)ctx.globalAlpha=invalid?0.45:0.55;
   ctx.fillStyle=invalid?"#ff3355":color;
-  rr(x+2,y+2,s-4,s-4,9);ctx.fill();
+  // Corner radius scales with the block. A fixed radius made the small
+  // tray pieces render as circles while the board blocks stayed square.
+  let r=Math.min(9,(s-4)*0.22);
+  rr(x+2,y+2,s-4,s-4,r);ctx.fill();
   ctx.globalAlpha*=0.55;ctx.fillStyle="#ffffff";
-  rr(x+6,y+5,s-12,Math.max(6,s*0.28),6);ctx.fill();
+  rr(x+6,y+5,s-12,Math.max(4,s*0.28),Math.min(6,(s-12)*0.3));ctx.fill();
   ctx.restore();
 }
 function drawPieceMini(piece,cx,cy,cell){

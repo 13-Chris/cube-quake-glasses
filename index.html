@@ -51,10 +51,11 @@ function tone(freq,dur,type,vol,delay,slide){
 function sndPickup(){tone(620,0.05,"square",0.05);}
 function sndPlace(){tone(190,0.09,"triangle",0.16,0,90);tone(95,0.12,"sine",0.14,0,55);}
 function sndClear(cleared,comboNow){
-  let base=440*Math.pow(1.12,Math.min(8,comboNow-1));
+  // Lower and softer than v11: Chris flagged the clear tone as too high pitched.
+  let base=330*Math.pow(1.08,Math.min(8,comboNow-1));
   let scale=[1,1.25,1.5,2,2.5];
-  for(let i=0;i<Math.min(5,cleared+1);i++)tone(base*scale[i],0.16,"square",0.07,i*0.055);
-  if(cleared>=3)tone(base*3,0.3,"sawtooth",0.05,0.1,base*1.5);
+  for(let i=0;i<Math.min(5,cleared+1);i++)tone(base*scale[i],0.16,"triangle",0.08,i*0.055);
+  if(cleared>=3)tone(base*2.2,0.3,"sawtooth",0.04,0.1,base*1.2);
 }
 function sndError(){tone(150,0.18,"sawtooth",0.1,0,70);tone(110,0.2,"sawtooth",0.08,0.05,60);}
 function sndQuake(){
@@ -300,6 +301,42 @@ function drawMenu(){
   ctx.fillText("CUBE QUAKE",W/2,146);ctx.shadowBlur=0;
   ctx.fillStyle="#cfe9ff";ctx.font="14px Arial";
   ctx.fillText("By: 13_Chris  •  Athymia Studios",W/2,172);
+  // laser frame around the title: a bright streak circles the border,
+  // like the light running around the Tetris logo in Chris's video.
+  (function(){
+    let fx=54,fy=90,fw=492,fh=70,r=14;
+    ctx.save();
+    ctx.strokeStyle="rgba(0,229,255,0.35)";ctx.lineWidth=2;rr(fx,fy,fw,fh,r);ctx.stroke();
+    let straightW=fw-2*r,straightH=fh-2*r,arc=Math.PI*r/2;
+    let L=2*straightW+2*straightH+4*arc;
+    function pp(d){
+      d=((d%L)+L)%L;
+      if(d<straightW)return[fx+r+d,fy];
+      d-=straightW;
+      if(d<arc){let a=-Math.PI/2+d/r;return[fx+r+straightW+Math.cos(a)*r,fy+r+Math.sin(a)*r];}
+      d-=arc;
+      if(d<straightH)return[fx+fw,fy+r+d];
+      d-=straightH;
+      if(d<arc){let a=d/r;return[fx+r+straightW+Math.cos(a)*r,fy+r+straightH+Math.sin(a)*r];}
+      d-=arc;
+      if(d<straightW)return[fx+r+straightW-d,fy+fh];
+      d-=straightW;
+      if(d<arc){let a=Math.PI/2+d/r;return[fx+r+Math.cos(a)*r,fy+r+straightH+Math.sin(a)*r];}
+      d-=arc;
+      if(d<straightH)return[fx,fy+r+straightH-d];
+      d-=straightH;
+      let a=Math.PI+d/r;return[fx+r+Math.cos(a)*r,fy+r+Math.sin(a)*r];
+    }
+    let head=(Date.now()*0.22)%L;
+    for(let k=12;k>=0;k--){
+      let pt=pp(head-k*7);
+      ctx.globalAlpha=k===0?1:0.55*(1-k/13);
+      ctx.fillStyle=k===0?"#ffffff":"#37b6ff";
+      ctx.shadowColor="#37b6ff";ctx.shadowBlur=k===0?14:8;
+      ctx.beginPath();ctx.arc(pt[0],pt[1],k===0?3.4:2.6,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  })();
   ctx.fillStyle="#8a9bb5";ctx.font="bold 13px Arial";
   ctx.fillText("BEST SCORE",W/2,222);
   ctx.fillStyle="#fff";ctx.font="bold 34px Arial";ctx.shadowColor="#ffe93d";ctx.shadowBlur=10;
@@ -527,22 +564,22 @@ function draw(){
   });
   // footer
   ctx.textAlign="center";ctx.font="11px Arial";ctx.fillStyle="#5f718c";
-  ctx.fillText("By: 13_Chris  •  Athymia Studios  •  Classic",W/2,H-4);
+  ctx.fillText("By: 13_Chris  •  Athymia Studios  •  Classic",W/2,H-12);
   if(gameOver){
     // phase 3: after the shatter, the panel fades and rises in with real buttons
     let age=Date.now()-goT0;
     if(age>950){
       let a=Math.min(1,(age-950)/300);
       ctx.save();ctx.globalAlpha=a;ctx.translate(0,(1-a)*24);
-      ctx.fillStyle="rgba(0,0,0,0.88)";ctx.fillRect(0,-24,W,H+24);
-      if(logoImg.complete&&logoImg.naturalWidth>0)ctx.drawImage(logoImg,W/2-45,64,90,90);
-      ctx.textAlign="center";ctx.fillStyle="#cfe9ff";ctx.font="bold 15px Arial";ctx.fillText("By: 13_Chris",W/2,176);
+      ctx.fillStyle="#000";ctx.fillRect(0,-24,W,H+24);
+      if(logoImg.complete&&logoImg.naturalWidth>0)ctx.drawImage(logoImg,W/2-42,56,84,84);
+      ctx.textAlign="center";ctx.fillStyle="#cfe9ff";ctx.font="bold 15px Arial";ctx.fillText("By: 13_Chris",W/2,162);
       ctx.fillStyle="#ff2e9e";ctx.font="bold 44px Arial";ctx.shadowColor="#ff2e9e";ctx.shadowBlur=18;
-      ctx.fillText("GAME OVER",W/2,208);ctx.shadowBlur=0;
-      ctx.fillStyle="#fff";ctx.font="bold 24px Arial";ctx.fillText("Score  "+score,W/2,262);
+      ctx.fillText("GAME OVER",W/2,196);ctx.shadowBlur=0;
+      ctx.fillStyle="#fff";ctx.font="bold 24px Arial";ctx.fillText("Score  "+score,W/2,250);
       ctx.font="16px Arial";ctx.fillStyle="#cfe9ff";
-      ctx.fillText("Best  "+Math.max(best,score)+"    Lines  "+lines+"    Best Combo  x"+bestCombo,W/2,296);
-      ctx.fillText("Quake Saves  "+quakeUses,W/2,322);
+      ctx.fillText("Best  "+Math.max(best,score)+"    Lines  "+lines+"    Best Combo  x"+bestCombo,W/2,284);
+      ctx.fillText("Quake Saves  "+quakeUses,W/2,310);
       menuBtn(BTN_AGAIN,"PLAY AGAIN",true,"#39ff6a");
       menuBtn(BTN_HOME,"HOME",false,"#00e5ff");
       ctx.fillStyle="#00e5ff";ctx.font="bold 19px Arial";

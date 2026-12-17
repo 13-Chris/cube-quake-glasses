@@ -340,20 +340,20 @@ function drawMenu(){
     ctx.shadowColor=COLORS[i%COLORS.length];ctx.shadowBlur=10;
     rr(-sz/2,-sz/2,sz,sz,3);ctx.fill();ctx.restore();
   }
-  if(logoImg.complete&&logoImg.naturalWidth>0)ctx.drawImage(logoImg,W/2-46,6,92,82);
+  if(logoImg.complete&&logoImg.naturalWidth>0)ctx.drawImage(logoImg,W/2-42,24,84,75);
   ctx.textAlign="center";
-  let grad=ctx.createLinearGradient(0,96,0,146);
+  let grad=ctx.createLinearGradient(0,102,0,152);
   grad.addColorStop(0,"#eaf7ff");grad.addColorStop(0.55,"#37b6ff");grad.addColorStop(1,"#1a6cff");
   ctx.fillStyle=grad;ctx.font="bold 52px Arial";ctx.shadowColor="#37b6ff";ctx.shadowBlur=18;
-  ctx.fillText("CUBE QUAKE",W/2,146);ctx.shadowBlur=0;
+  ctx.fillText("CUBE QUAKE",W/2,152);ctx.shadowBlur=0;
   ctx.fillStyle="#cfe9ff";ctx.font="14px Arial";
-  ctx.fillText("By: 13_Chris  •  Athymia Studios",W/2,188);
+  ctx.fillText("By: 13_Chris  •  Athymia Studios",W/2,194);
   // the laser now circles the entire screen edge, at Chris's ask
   laserFrame(8,8,W-16,H-16,18);
   ctx.fillStyle="#8a9bb5";ctx.font="bold 13px Arial";
-  ctx.fillText("BEST SCORE",W/2,230);
+  ctx.fillText("BEST SCORE",W/2,236);
   ctx.fillStyle="#fff";ctx.font="bold 34px Arial";ctx.shadowColor="#ffe93d";ctx.shadowBlur=10;
-  ctx.fillText(String(Math.max(best,score)),W/2,268);ctx.shadowBlur=0;
+  ctx.fillText(String(Math.max(best,score)),W/2,274);ctx.shadowBlur=0;
   menuBtn(BTN_PLAY,"PLAY",menuFocus===0,"#39ff6a");
   menuBtn(BTN_HOW,"HOW TO PLAY",menuFocus===1,"#00e5ff");
   menuBtn(BTN_SND,soundOn?"SOUND: ON":"SOUND: OFF",menuFocus===2,soundOn?"#ff2e9e":"#5f718c");

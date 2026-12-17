@@ -80,6 +80,11 @@ let board,score,best,lines,combo,bestCombo,quake,quakeUses,tray,gameOver,shake,c
 let particles=[],flashes=[],waves=[];
 let started=false,showHelp=false;
 let splashDone=false,splashT0=Date.now();
+let view="menu",menuFocus=0;
+const BTN_PLAY={x:170,y:288,w:260,h:58};
+const BTN_HOW={x:185,y:360,w:230,h:46};
+const BTN_SND={x:185,y:418,w:230,h:46};
+const MENU_LINK={x:90,y:486,w:420,h:30};
 const HORIZON_URL="https://horizon.meta.com/world/1414578471749772/";
 const HELP_LINK={x:90,y:520,w:420,h:32};
 const OVER_LINK={x:70,y:424,w:460,h:56};
@@ -247,16 +252,44 @@ function failDrag(reason){
   errIdx=drag.idx;errT=55;calloutErr=true;
   callout=reason;calloutT=55;shake=7;sndError();
 }
+function menuBtn(r,label,focused,accent){
+  ctx.save();
+  ctx.fillStyle="rgba(10,16,28,0.85)";rr(r.x,r.y,r.w,r.h,14);ctx.fill();
+  ctx.strokeStyle=accent;ctx.lineWidth=focused?4:2;
+  if(focused){ctx.shadowColor=accent;ctx.shadowBlur=16;}
+  rr(r.x,r.y,r.w,r.h,14);ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle=accent;ctx.font="bold 20px Arial";ctx.textAlign="center";
+  ctx.fillText(label,r.x+r.w/2,r.y+r.h/2+7);
+  ctx.restore();
+}
+function drawMenu(){
+  ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  if(logoImg.complete&&logoImg.naturalWidth>0)ctx.drawImage(logoImg,W/2-32,20,64,64);
+  ctx.textAlign="center";
+  let grad=ctx.createLinearGradient(0,96,0,146);
+  grad.addColorStop(0,"#eaf7ff");grad.addColorStop(0.55,"#37b6ff");grad.addColorStop(1,"#1a6cff");
+  ctx.fillStyle=grad;ctx.font="bold 52px Arial";ctx.shadowColor="#37b6ff";ctx.shadowBlur=18;
+  ctx.fillText("CUBE QUAKE",W/2,146);ctx.shadowBlur=0;
+  ctx.fillStyle="#cfe9ff";ctx.font="14px Arial";
+  ctx.fillText("By: 13_Chris  •  Athymia Studios",W/2,172);
+  ctx.fillStyle="#8a9bb5";ctx.font="bold 13px Arial";
+  ctx.fillText("BEST SCORE",W/2,222);
+  ctx.fillStyle="#fff";ctx.font="bold 34px Arial";ctx.shadowColor="#ffe93d";ctx.shadowBlur=10;
+  ctx.fillText(String(Math.max(best,score)),W/2,260);ctx.shadowBlur=0;
+  menuBtn(BTN_PLAY,"PLAY",menuFocus===0,"#39ff6a");
+  menuBtn(BTN_HOW,"HOW TO PLAY",menuFocus===1,"#00e5ff");
+  menuBtn(BTN_SND,soundOn?"SOUND: ON":"SOUND: OFF",menuFocus===2,soundOn?"#ff2e9e":"#5f718c");
+  ctx.fillStyle="#00e5ff";ctx.font="bold 16px Arial";
+  ctx.fillText("Play the FULL Cube Quake in Meta Horizon",W/2,MENU_LINK.y+20);
+  ctx.fillRect(W/2-176,MENU_LINK.y+25,352,2);
+  ctx.fillStyle="#5f718c";ctx.font="12px Arial";
+  ctx.fillText("D-pad: Arrows + Enter  •  or tap a button",W/2,556);
+}
 function drawHelp(){
   ctx.fillStyle="rgba(0,0,0,0.97)";ctx.fillRect(0,0,W,H);
-  if(logoImg.complete&&logoImg.naturalWidth>0)ctx.drawImage(logoImg,W/2-42,18,84,84);
   ctx.textAlign="center";
-  ctx.fillStyle="#39ff6a";ctx.font="bold 34px Arial";ctx.shadowColor="#39ff6a";ctx.shadowBlur=14;
-  ctx.fillText("CUBE QUAKE",W/2,140);ctx.shadowBlur=0;
-  ctx.fillStyle="#cfe9ff";ctx.font="14px Arial";
-  ctx.fillText("By: 13_Chris  •  Athymia Studios",W/2,166);
-  ctx.fillStyle="#ffe93d";ctx.font="bold 17px Arial";
-  ctx.fillText("HOW TO PLAY",W/2,206);
+  ctx.fillStyle="#ffe93d";ctx.font="bold 26px Arial";
+  ctx.fillText("HOW TO PLAY",W/2,64);
   ctx.fillStyle="#e8f4ff";ctx.font="16px Arial";
   let linesTxt=[
     "Drag a piece from the tray onto the board.",
@@ -270,17 +303,17 @@ function drawHelp(){
     "When it is full, tap QUAKE or press Q",
     "to clear the bottom 2 rows and save your run."
   ];
-  linesTxt.forEach((t,i)=>ctx.fillText(t,W/2,238+i*24));
+  linesTxt.forEach((t,i)=>ctx.fillText(t,W/2,112+i*27));
   ctx.fillStyle="#00e5ff";ctx.font="bold 15px Arial";
-  ctx.fillText("Pinch and drag, or D-pad: Arrows + Enter",W/2,486);
+  ctx.fillText("Pinch and drag, or D-pad: Arrows + Enter",W/2,428);
   ctx.fillStyle="#8a9bb5";ctx.font="13px Arial";
-  ctx.fillText("M or the corner toggles sound  •  H shows this screen again",W/2,508);
+  ctx.fillText("M toggles sound  •  H opens this screen in game",W/2,452);
   ctx.fillStyle="#00e5ff";ctx.font="bold 16px Arial";
   ctx.fillText("Play the FULL Cube Quake in Meta Horizon",W/2,HELP_LINK.y+22);
   ctx.fillRect(W/2-176,HELP_LINK.y+27,352,2);
   let pulse=0.65+0.35*Math.sin(Date.now()/350);
-  ctx.globalAlpha=pulse;ctx.fillStyle="#39ff6a";ctx.font="bold 22px Arial";
-  ctx.fillText(showHelp?"Tap or press Enter to keep playing":"Tap, pinch, or press Enter to start",W/2,578);
+  ctx.globalAlpha=pulse;ctx.fillStyle="#39ff6a";ctx.font="bold 20px Arial";
+  ctx.fillText(showHelp?"Tap or press Enter to keep playing":"Tap or press Enter to go back",W/2,578);
   ctx.globalAlpha=1;
 }
 function drawSplash(){
@@ -318,19 +351,20 @@ function draw(){
   ctx.textAlign="center";ctx.fillStyle="#39ff6a";
   ctx.font="bold 30px Arial";ctx.shadowColor="#39ff6a";ctx.shadowBlur=14;
   ctx.fillText("CUBE QUAKE",W/2,32);ctx.shadowBlur=0;
-  ctx.font="bold 15px Arial";ctx.fillStyle="#00e5ff";ctx.textAlign="left";
+  ctx.font="bold 18px Arial";ctx.fillStyle="#00e5ff";ctx.textAlign="left";
   ctx.fillText("SCORE "+score,BOARD_X,58);
   ctx.textAlign="right";ctx.fillStyle="#ff2e9e";
   ctx.fillText("BEST "+Math.max(best,score),BOARD_X+BOARD,58);
   ctx.textAlign="center";ctx.fillStyle="#cfe9ff";ctx.font="12px Arial";
   ctx.fillText("LINES "+lines+(combo>=2?"    COMBO x"+combo:""),W/2,58);
-  // board frame
-  ctx.strokeStyle="#123a5e";ctx.lineWidth=2;rr(BOARD_X-3,BOARD_Y-3,BOARD+6,BOARD+6,10);ctx.stroke();
+  // board frame: see-through cells with a neon outline, so on the glasses
+  // the real world shows through and only the blocks and grid glow.
+  ctx.strokeStyle="rgba(0,229,255,0.6)";ctx.lineWidth=2;rr(BOARD_X-3,BOARD_Y-3,BOARD+6,BOARD+6,10);ctx.stroke();
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     let px=BOARD_X+x*CELL,py=BOARD_Y+y*CELL;
-    ctx.fillStyle=(y>=N-2)?"#160b12":"#050d1f"; // bottom 2 rows: quake zone
+    ctx.fillStyle=(y>=N-2)?"rgba(255,46,158,0.08)":"rgba(120,180,255,0.05)"; // bottom 2 rows: quake zone
     rr(px+1,py+1,CELL-2,CELL-2,8);ctx.fill();
-    if(y>=N-2){ctx.strokeStyle="rgba(255,46,158,0.25)";ctx.stroke();}
+    ctx.strokeStyle=(y>=N-2)?"rgba(255,46,158,0.3)":"rgba(120,180,255,0.14)";ctx.lineWidth=1;ctx.stroke();
     if(board[y][x])block(px,py,CELL,board[y][x],false,false);
   }
   // clear effects: white flash on the cleared cells, particle bursts, shockwave ring
@@ -375,7 +409,7 @@ function draw(){
   ctx.textAlign="left";ctx.font="bold 13px Arial";ctx.fillStyle=quake>=7?"#ffe93d":"#8a9bb5";
   ctx.fillText("QUAKE",BOARD_X,my+15);
   for(let i=0;i<7;i++){
-    ctx.fillStyle=i<quake?"#ff2e9e":"#1a2436";
+    ctx.fillStyle=i<quake?"#ff2e9e":"rgba(140,160,190,0.18)";
     if(i<quake){ctx.shadowColor="#ff2e9e";ctx.shadowBlur=8;}
     rr(BOARD_X+62+i*34,my,28,16,5);ctx.fill();ctx.shadowBlur=0;
   }
@@ -385,8 +419,8 @@ function draw(){
   for(let i=0;i<3;i++){
     let sx=SLOT_X0+i*(SLOT_W+SLOT_GAP);
     let isErr=errT>0&&errIdx===i;
-    ctx.fillStyle=isErr?"#2a0510":"#050d1f";rr(sx,TRAY_Y,SLOT_W,TRAY_H,12);ctx.fill();
-    ctx.strokeStyle=isErr?"#ff3355":(kb.mode==="select"&&kb.sel===i)?"#ffe93d":"#123a5e";ctx.lineWidth=isErr?4:(kb.mode==="select"&&kb.sel===i)?3:2;rr(sx,TRAY_Y,SLOT_W,TRAY_H,12);ctx.stroke();
+    ctx.fillStyle=isErr?"#2a0510":"rgba(120,180,255,0.05)";rr(sx,TRAY_Y,SLOT_W,TRAY_H,12);ctx.fill();
+    ctx.strokeStyle=isErr?"#ff3355":(kb.mode==="select"&&kb.sel===i)?"#ffe93d":"rgba(0,229,255,0.35)";ctx.lineWidth=isErr?4:(kb.mode==="select"&&kb.sel===i)?3:2;rr(sx,TRAY_Y,SLOT_W,TRAY_H,12);ctx.stroke();
     let p=tray[i];
     if(p&&!p.used&&(!drag||drag.idx!==i)){
       let [w,h]=dims(p.cells);let cs=Math.min(24,Math.floor(76/Math.max(w,h)));
@@ -424,7 +458,8 @@ function draw(){
     ctx.fillText("Adventure, Zen, Daily Grid, themes and quests",W/2,OVER_LINK.y+48);
   }
   if(!splashDone)drawSplash();
-  else if(!started||showHelp)drawHelp();
+  else if(!started){if(view==="menu")drawMenu();else drawHelp();}
+  else if(showHelp)drawHelp();
   ctx.restore();
 }
 function loop(){
@@ -447,9 +482,20 @@ cv.addEventListener("pointerdown",e=>{
   cv.focus();let p=pos(e);
   if(p.x>=W-120&&p.y<=52){toggleSound();return;}
   if(!splashDone){splashDone=true;sndPickup();draw();return;}
-  if(!started||showHelp){
+  if(!started){
+    if(view==="menu"){
+      if(inRect(p,MENU_LINK)){openFull();return;}
+      if(inRect(p,BTN_PLAY)){started=true;sndPickup();draw();return;}
+      if(inRect(p,BTN_HOW)){menuFocus=1;view="help";sndPickup();draw();return;}
+      if(inRect(p,BTN_SND)){menuFocus=2;toggleSound();draw();return;}
+      return;
+    }
     if(inRect(p,HELP_LINK)){openFull();return;}
-    started=true;showHelp=false;sndPickup();draw();return;
+    view="menu";sndPickup();draw();return;
+  }
+  if(showHelp){
+    if(inRect(p,HELP_LINK)){openFull();return;}
+    showHelp=false;sndPickup();draw();return;
   }
   if(p.x<=72&&p.y<=62){showHelp=true;draw();return;}
   if(gameOver){
@@ -488,8 +534,25 @@ window.addEventListener("keydown",e=>{
     if(k==="Enter"||k===" "){e.preventDefault();splashDone=true;sndPickup();draw();}
     return;
   }
-  if(!started||showHelp){
-    if(k==="Enter"||k===" "){e.preventDefault();started=true;showHelp=false;sndPickup();draw();}
+  if(!started){
+    if(view==="menu"){
+      if(k==="ArrowDown"){e.preventDefault();menuFocus=(menuFocus+1)%3;draw();}
+      else if(k==="ArrowUp"){e.preventDefault();menuFocus=(menuFocus+2)%3;draw();}
+      else if(k==="Enter"||k===" "){
+        e.preventDefault();
+        if(menuFocus===0){started=true;sndPickup();}
+        else if(menuFocus===1){view="help";sndPickup();}
+        else toggleSound();
+        draw();
+      }
+      else if(k==="h"||k==="H"){view="help";draw();}
+    }else{
+      if(k==="Enter"||k===" "||k==="Escape"){e.preventDefault();view="menu";sndPickup();draw();}
+    }
+    return;
+  }
+  if(showHelp){
+    if(k==="Enter"||k===" "||k==="Escape"){e.preventDefault();showHelp=false;sndPickup();draw();}
     return;
   }
   if(k==="h"||k==="H"||k==="i"||k==="I"){showHelp=true;draw();return;}

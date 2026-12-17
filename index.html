@@ -159,7 +159,7 @@ function reset(){
   deal();kb.sel=0;kb.mode="select";kb.x=3;kb.y=3;drag=null;
   draw();
 }
-function addScore(n,x,y){score+=n;if(n>0)floaters.push({t:"+"+n,x:x||W/2,y:y||BOARD_Y+BOARD/2,life:55});}
+function addScore(n,x,y,big){score+=n;if(n>0)floaters.push({t:"+"+n,x:x||W/2,y:y||BOARD_Y+BOARD/2,life:big?80:55,big:!!big});}
 function burstCells(cellList,big){
   // cellList: [[x,y,color],...] captured before the cells are cleared
   flashes.push({cells:cellList.map(c=>[c[0],c[1]]),life:16,max:16});
@@ -184,7 +184,7 @@ function place(piece,gx,gy){
   piece.cells.forEach(([x,y])=>board[gy+y][gx+x]=piece.color);
   placedFx=piece.cells.map(([x,y])=>({x:gx+x,y:gy+y,t:Date.now()}));
   piece.used=true;sndPlace();
-  addScore(piece.cells.length,gx*CELL+BOARD_X+40,gy*CELL+BOARD_Y);
+  // No points for placing. Points come from clears only, Chris's call Dec 16.
   // clear full rows and columns
   let rows=[],cols=[];
   for(let y=0;y<N;y++)if(board[y].every(c=>c!==null))rows.push(y);
@@ -202,7 +202,7 @@ function place(piece,gx,gy){
     lines+=cleared;
     if(Math.floor(lines/10)>Math.floor(prevLines/10))banner={title:lines+" LINES!",sub:"KEEP GOING",t0:Date.now()};
     let pts=(10*cleared*cleared)*Math.max(1,combo);
-    addScore(pts,W/2,BOARD_Y+150);
+    addScore(pts,W/2,BOARD_Y+150,true);
     let pq=quake;
     quake=Math.min(7,quake+cleared);
     if(pq<7&&quake>=7)banner={title:"QUAKE READY",sub:"TAP QUAKE OR PRESS Q",t0:Date.now()};
@@ -233,7 +233,7 @@ function fireQuake(){
   if(removed===0){callout="NOTHING TO CLEAR";calloutT=50;draw();return;} // cannot be wasted
   burstCells(cellList,true);sndQuake();
   quake=0;quakeUses++;shake=18;calloutErr=false;callout="QUAKE SAVE!";calloutT=80;
-  addScore(removed*2,W/2,BOARD_Y+BOARD-30);
+  addScore(removed*2,W/2,BOARD_Y+BOARD-30,true);
   gameOver=false;
   draw();
 }
@@ -513,7 +513,18 @@ function draw(){
     ctx.fillText(callout,W/2,BOARD_Y+BOARD/2);ctx.shadowBlur=0;ctx.globalAlpha=1;
   }
   floaters=floaters.filter(f=>f.life>0);
-  floaters.forEach(f=>{ctx.globalAlpha=Math.min(1,f.life/30);ctx.textAlign="center";ctx.font="bold 18px Arial";ctx.fillStyle="#fff";ctx.fillText(f.t,f.x,f.y);f.y-=0.7;f.life--;ctx.globalAlpha=1;});
+  floaters.forEach(f=>{
+    ctx.globalAlpha=Math.min(1,f.life/30);ctx.textAlign="center";
+    if(f.big){
+      ctx.font="bold 40px Arial";ctx.fillStyle="#ffe93d";ctx.shadowColor="#ff2e9e";ctx.shadowBlur=18;
+      ctx.fillText(f.t,f.x,f.y);ctx.shadowBlur=0;
+      f.y-=0.9;
+    }else{
+      ctx.font="bold 18px Arial";ctx.fillStyle="#fff";ctx.fillText(f.t,f.x,f.y);
+      f.y-=0.7;
+    }
+    f.life--;ctx.globalAlpha=1;
+  });
   // footer
   ctx.textAlign="center";ctx.font="11px Arial";ctx.fillStyle="#5f718c";
   ctx.fillText("By: 13_Chris  •  Athymia Studios  •  Classic",W/2,H-4);
